@@ -48,7 +48,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Estilos Customizados -->
-  <link rel="stylesheet" href="css/styles.css?v=103">
+  <link rel="stylesheet" href="css/styles.css?v=104">
 </head>
 
 <body>
@@ -1915,6 +1915,11 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-danger" id="enc-btn-delete"
           onclick="EncomendasModule.deleteCurrent()">Excluir Encomenda</button>
+        <button type="button" class="btn btn-secondary" id="enc-btn-retornar-orcamento"
+          onclick="EncomendasModule.retornarParaOrcamento()"
+          style="display: none; border-color: rgba(168, 85, 247, 0.55); color: #c084fc; background: rgba(168, 85, 247, 0.12); font-weight: 600;">
+          ↩️ Retornar p/ Orçamento
+        </button>
         <button type="button" class="btn btn-secondary" onclick="App.closeModal('modal-encomenda')">Cancelar</button>
         <button type="button" class="btn btn-primary" onclick="EncomendasModule.save()">Salvar Encomenda</button>
       </div>
@@ -3239,20 +3244,20 @@
   <!-- CONTAINER DE TOASTS -->
   <div class="toast-container" id="toast-container"></div>
 
-  <!-- SCRIPTS DO SISTEMA (com cache-busting v103) -->
-  <script src="js/notifications.js?v=103"></script>
-  <script src="js/storage.js?v=103"></script>
-  <script src="js/auth.js?v=103"></script>
-  <script src="js/crm.js?v=103"></script>
-  <script src="js/encomendas.js?v=103"></script>
-  <script src="js/estoque.js?v=103"></script>
-  <script src="js/financeiro.js?v=103"></script>
-  <script src="js/propostas.js?v=103"></script>
-  <script src="js/calculadora.js?v=103"></script>
-  <script src="js/calculadora-laser.js?v=103"></script>
-  <script src="js/calendario.js?v=103"></script>
-  <script src="js/configuracoes.js?v=103"></script>
-  <script src="js/app.js?v=103"></script>
+  <!-- SCRIPTS DO SISTEMA (com cache-busting v104) -->
+  <script src="js/notifications.js?v=104"></script>
+  <script src="js/storage.js?v=104"></script>
+  <script src="js/auth.js?v=104"></script>
+  <script src="js/crm.js?v=104"></script>
+  <script src="js/encomendas.js?v=104"></script>
+  <script src="js/estoque.js?v=104"></script>
+  <script src="js/financeiro.js?v=104"></script>
+  <script src="js/propostas.js?v=104"></script>
+  <script src="js/calculadora.js?v=104"></script>
+  <script src="js/calculadora-laser.js?v=104"></script>
+  <script src="js/calendario.js?v=104"></script>
+  <script src="js/configuracoes.js?v=104"></script>
+  <script src="js/app.js?v=104"></script>
 </body>
 
 </html>

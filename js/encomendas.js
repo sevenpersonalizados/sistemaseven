@@ -659,6 +659,8 @@ const EncomendasModule = {
     document.getElementById('enc-form-valor-pago').value = '0';
     document.getElementById('enc-form-obs').value = lead?.last_message || padroes.pedido_obs || '';
     document.getElementById('enc-btn-delete').style.display = 'none';
+    const btnRetOrcNew = document.getElementById('enc-btn-retornar-orcamento');
+    if (btnRetOrcNew) btnRetOrcNew.style.display = 'none';
 
     encomendaFotoTemp = { dataUrl: '', nome: '' };
 
@@ -723,6 +725,8 @@ const EncomendasModule = {
     document.getElementById('enc-form-valor-pago').value = enc.valor_pago || 0;
     document.getElementById('enc-form-obs').value = enc.observacoes || '';
     document.getElementById('enc-btn-delete').style.display = 'inline-block';
+    const btnRetOrcEdit = document.getElementById('enc-btn-retornar-orcamento');
+    if (btnRetOrcEdit) btnRetOrcEdit.style.display = 'inline-flex';
 
     encomendaFotoTemp = {
       dataUrl: enc.foto_anexo || '',
@@ -1517,6 +1521,91 @@ const EncomendasModule = {
       window.dispatchEvent(new CustomEvent('seven_data_updated', { detail: { table: 'estoque' } }));
       if (typeof EstoqueModule !== 'undefined') EstoqueModule.render();
       if (typeof App !== 'undefined' && App.renderDashboard) App.renderDashboard();
+    }
+  },
+
+  retornarParaOrcamento() {
+    const id = document.getElementById('enc-form-id').value;
+    if (!id) return;
+    const enc = StorageService.get('encomendas').find(e => e.id === id);
+    if (!enc) return;
+
+    const numPedido = StorageService.formatOrderNumber ? StorageService.formatOrderNumber(enc) : '';
+    const ok = confirm(
+      `Deseja retornar a encomenda ${numPedido} (${enc.cliente_nome || 'Cliente'}) para a aba Orçamentos?\n\n` +
+      `• Ela sairá de Encomendas e voltará como Orçamento aguardando aprovação.\n` +
+      `• Todos os itens, fotos e valores serão preservados.\n` +
+      `• Os materiais/filamentos baixados serão devolvidos automaticamente ao Estoque.`
+    );
+    if (!ok) return;
+
+    // 1. Estorna materiais e filamentos baixados no estoque
+    if (enc.status !== 'Cancelada' && enc.itens) {
+      this.estornarEstoque(enc);
+    }
+
+    // 2. Reconstrói o orçamento preservando todos os dados e itens (sem marcações de baixa)
+    const padroes = StorageService.getPadroesOrcamentoPedido ? StorageService.getPadroesOrcamentoPedido() : {};
+    const hojeIso = new Date().toISOString().split('T')[0];
+
+    const itensLimpos = (enc.itens && enc.itens.length > 0 ? enc.itens : []).map(it => ({
+      produto_nome: it.produto_nome || 'Item Personalizado',
+      cor: it.cor || '',
+      personalizacao: it.personalizacao || '',
+      observacao: it.observacao || it.obs || '',
+      quantidade: Number(it.quantidade) || 1,
+      preco_unitario: Number(it.preco_unitario) || 0,
+      subtotal: Number(it.subtotal) || ((Number(it.quantidade) || 1) * (Number(it.preco_unitario) || 0)),
+      foto_anexo: it.foto_anexo || '',
+      foto_nome: it.foto_nome || '',
+      calc_3d_historico_id: it.calc_3d_historico_id || '',
+      calc_3d_filamento_id: it.calc_3d_filamento_id || '',
+      gramas_unitario: Number(it.gramas_unitario) || 0,
+      filamentos_usados_unitario: Array.isArray(it.filamentos_usados_unitario) ? it.filamentos_usados_unitario : [],
+      filamentos_deduzidos: [],
+      filamento_deduzido_id: null,
+      filamento_deduzido_g: 0
+    }));
+
+    const totalItens = itensLimpos.reduce((acc, it) => acc + (Number(it.subtotal) || 0), 0);
+    const investimentoFinal = Number(enc.valor_total) > 0 ? Number(enc.valor_total) : totalItens;
+
+    const novaProposta = {
+      cliente: enc.cliente_nome || 'Cliente',
+      contato: '',
+      telefone: enc.telefone || '',
+      categoria: enc.categoria || '3D',
+      titulo: padroes.orcamento_titulo || 'Orçamento de Produtos Personalizados',
+      data_orcamento: enc.data_orcamento || enc.data_pedido || hojeIso,
+      data_confirmacao: '',
+      data_entrega: enc.data_entrega_prevista || '',
+      escopo: padroes.orcamento_escopo || 'Personalização a laser e/ou 3D de peças conforme especificações do cliente.',
+      metodo: padroes.orcamento_metodo || '',
+      prazo: padroes.orcamento_prazo || '5 a 7 dias úteis após aprovação da arte final',
+      investimento: investimentoFinal,
+      condicoes: padroes.orcamento_condicoes || '50% de sinal no pedido e 50% na conclusão via Pix.',
+      status: 'Aguardando Aprovação',
+      foto_anexo: enc.foto_anexo || null,
+      foto_nome: enc.foto_nome || null,
+      criada_em: new Date().toISOString(),
+      itens: itensLimpos
+    };
+
+    // 3. Insere em propostas e remove de encomendas
+    StorageService.insert('propostas', novaProposta);
+    StorageService.delete('encomendas', enc.id);
+
+    App.closeModal('modal-encomenda');
+    this.render();
+    if (typeof EstoqueModule !== 'undefined' && EstoqueModule.render) EstoqueModule.render();
+    if (typeof PropostasModule !== 'undefined' && PropostasModule.renderList) PropostasModule.renderList();
+    if (typeof FinanceiroModule !== 'undefined' && FinanceiroModule.render) FinanceiroModule.render();
+    if (typeof App !== 'undefined' && App.renderDashboard) App.renderDashboard();
+    window.dispatchEvent(new CustomEvent('seven_data_updated', { detail: { table: 'estoque' } }));
+
+    App.toast('Encomenda retornada para Orçamentos e estoque estornado com sucesso! ↩️', 'success');
+    if (typeof App !== 'undefined' && App.navigate) {
+      App.navigate('propostas');
     }
   },
   quitarPagamento(id) {
