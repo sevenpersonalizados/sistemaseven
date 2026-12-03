@@ -1278,32 +1278,25 @@ const PropostasModule = {
       .replace(/^-|-$/g, '') || 'Cliente';
     const fileName = `Orcamento-Seven-${clienteSlug}.pdf`;
 
-    // Renderiza dentro da viewport (visível para o html2canvas não gerar PDF em branco)
-    const stage = document.createElement('div');
-    stage.style.position = 'fixed';
-    stage.style.inset = '0';
-    stage.style.zIndex = '999999';
-    stage.style.background = 'rgba(7, 9, 14, 0.88)';
-    stage.style.overflow = 'auto';
-    stage.style.display = 'flex';
-    stage.style.flexDirection = 'column';
-    stage.style.alignItems = 'center';
-    stage.style.padding = '16px';
+    // Backdrop escuro separado para não deslocar o documento da posição (0, 0)
+    const backdrop = document.createElement('div');
+    backdrop.style.cssText = 'position: fixed; inset: 0; z-index: 999998; background: rgba(7, 9, 14, 0.88); display: flex; align-items: center; justify-content: center;';
+    backdrop.innerHTML = '<div style="background: #0284c7; color: #ffffff; font-weight: 700; font-size: 0.9rem; padding: 10px 20px; border-radius: 999px; box-shadow: 0 6px 24px rgba(0,0,0,0.45);">⏳ Gerando PDF do orçamento...</div>';
 
-    const statusPill = document.createElement('div');
-    statusPill.textContent = '⏳ Gerando PDF do orçamento...';
-    statusPill.style.cssText = 'background: #0284c7; color: #ffffff; font-weight: 700; font-size: 0.85rem; padding: 8px 16px; border-radius: 999px; margin-bottom: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.4);';
-    stage.appendChild(statusPill);
-
+    // Documento ancorado exatamente em (0, 0) com largura fixa A4 (760px) para evitar qualquer corte/deslocamento
     const wrapper = document.createElement('div');
+    wrapper.style.position = 'fixed';
+    wrapper.style.left = '0';
+    wrapper.style.top = '0';
+    wrapper.style.zIndex = '999997';
     wrapper.style.width = '760px';
     wrapper.style.maxWidth = '760px';
+    wrapper.style.margin = '0';
     wrapper.style.background = '#ffffff';
     wrapper.style.color = '#0f172a';
     wrapper.style.padding = '18px 22px';
     wrapper.style.boxSizing = 'border-box';
     wrapper.style.fontFamily = "'Inter', Arial, sans-serif";
-    wrapper.style.borderRadius = '8px';
     wrapper.innerHTML = this.buildPropostaDocumentHtml(p, config);
 
     // Garante layout desktop limpo e sem rolagem horizontal no PDF
@@ -1318,6 +1311,9 @@ const PropostasModule = {
       el.style.borderTop = 'none';
       el.style.paddingTop = '0';
     });
+    wrapper.querySelectorAll('.prop-preview-summary-grid').forEach(el => {
+      el.style.gridTemplateColumns = '1fr 1fr';
+    });
     wrapper.querySelectorAll('.prop-preview-table-wrap').forEach(el => {
       el.style.overflow = 'visible';
     });
@@ -1326,8 +1322,8 @@ const PropostasModule = {
       el.style.width = '100%';
     });
 
-    stage.appendChild(wrapper);
-    document.body.appendChild(stage);
+    document.body.appendChild(wrapper);
+    document.body.appendChild(backdrop);
 
     try {
       // Aguarda todas as imagens (logomarca e fotos dos itens) carregarem completamente
@@ -1340,31 +1336,56 @@ const PropostasModule = {
           setTimeout(res, 2500);
         });
       }));
-      await new Promise(res => requestAnimationFrame(() => setTimeout(res, 80)));
+      await new Promise(res => requestAnimationFrame(() => setTimeout(res, 100)));
 
-      const opt = {
-        margin: [6, 6, 6, 6],
-        filename: fileName,
-        image: { type: 'jpeg', quality: 0.96 },
+      // Captura o documento inteiro a partir de (0, 0) sem deslocamento horizontal
+      const canvas = await html2pdf().set({
         html2canvas: {
           scale: 2,
           useCORS: true,
           allowTaint: true,
           backgroundColor: '#ffffff',
-          width: 760,
-          windowWidth: 794,
+          x: 0,
+          y: 0,
           scrollX: 0,
-          scrollY: 0
-        },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['avoid-all', 'css'] }
-      };
+          scrollY: 0,
+          width: 760,
+          height: wrapper.scrollHeight,
+          windowWidth: 760
+        }
+      }).from(wrapper).toCanvas().get('canvas');
 
-      const blob = await html2pdf().set(opt).from(wrapper).outputPdf('blob');
+      // Monta PDF A4 em página ÚNICA (escala proporcional para nunca gerar página 2 em branco)
+      const emptyDiv = document.createElement('div');
+      emptyDiv.style.width = '1px';
+      emptyDiv.style.height = '1px';
+      const pdf = await html2pdf().set({
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(emptyDiv).toPdf().get('pdf');
+
+      const pageW = 210;
+      const pageH = 297;
+      const margin = 8;
+      const maxW = pageW - (margin * 2);
+      const maxH = pageH - (margin * 2);
+
+      let imgW = maxW;
+      let imgH = (canvas.height * imgW) / canvas.width;
+      if (imgH > maxH) {
+        const ratio = maxH / imgH;
+        imgH = maxH;
+        imgW = imgW * ratio;
+      }
+      const offsetX = (pageW - imgW) / 2;
+      const imgData = canvas.toDataURL('image/jpeg', 0.96);
+
+      pdf.addImage(imgData, 'JPEG', offsetX, margin, imgW, imgH);
+      const blob = pdf.output('blob');
       const file = new File([blob], fileName, { type: 'application/pdf' });
       return { file, blob, fileName };
     } finally {
-      if (stage.parentNode) stage.parentNode.removeChild(stage);
+      if (wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
     }
   },
 
