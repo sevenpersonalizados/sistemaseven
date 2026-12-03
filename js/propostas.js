@@ -948,6 +948,7 @@ const PropostasModule = {
     }
 
     const itensList = p.itens && p.itens.length > 0 ? p.itens : [];
+    const temFotoItem = itensList.some(it => !!it.foto_anexo);
 
     viewContainer.innerHTML = `
       <div class="prop-preview-header" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); color: #0f172a; border: 1px solid #bae6fd; border-bottom: 3px solid #0284c7; border-radius: 10px; padding: 20px 24px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
@@ -990,6 +991,7 @@ const PropostasModule = {
             <table style="width: 100%; min-width: 520px; border-collapse: collapse; font-size: 0.86rem;">
               <thead>
                 <tr style="background: #f1f5f9; color: #334155; text-align: left; border-bottom: 2px solid #cbd5e1;">
+                  ${temFotoItem ? '<th style="padding: 9px 10px; width: 72px; text-align: center;">Imagem</th>' : ''}
                   <th style="padding: 9px 10px;">Produto / Item</th>
                   <th style="padding: 9px 10px; width: 90px;">Cor</th>
                   <th style="padding: 9px 10px;">Personalização & Detalhes</th>
@@ -999,8 +1001,18 @@ const PropostasModule = {
                 </tr>
               </thead>
               <tbody>
-                ${itensList.map(item => `
+                ${itensList.map((item, idx) => `
                   <tr style="border-bottom: 1px solid #e2e8f0; color: #1e293b;">
+                    ${temFotoItem ? `
+                      <td style="padding: 6px 8px; text-align: center; vertical-align: middle;">
+                        ${item.foto_anexo ? `
+                          <img src="${item.foto_anexo}" alt="${App.escapeHtml(item.produto_nome || 'Referência')}"
+                               onclick="PropostasModule.abrirFotoItemPreview('${p.id}', ${idx})"
+                               title="Clique para ampliar"
+                               style="width: 58px; height: 58px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; cursor: pointer; display: block; margin: 0 auto;">
+                        ` : '<span style="color: #94a3b8; font-size: 0.78rem;">—</span>'}
+                      </td>
+                    ` : ''}
                     <td style="padding: 8px 10px; font-weight: 600;">${App.escapeHtml(item.produto_nome || 'Item')}</td>
                     <td style="padding: 8px 10px; color: #0284c7; font-weight: 600;">${item.cor ? App.escapeHtml(item.cor) : '<span style="color:#94a3b8;">—</span>'}</td>
                     <td style="padding: 8px 10px; color: #475569;">
@@ -1015,11 +1027,26 @@ const PropostasModule = {
               </tbody>
               <tfoot>
                 <tr style="background: #f8fafc; border-top: 2px solid #0284c7;">
-                  <td colspan="5" style="padding: 10px; font-weight: 700; color: #0f172a; text-align: right; font-size: 0.92rem;">Investimento Total:</td>
+                  <td colspan="${temFotoItem ? 6 : 5}" style="padding: 10px; font-weight: 700; color: #0f172a; text-align: right; font-size: 0.92rem;">Investimento Total:</td>
                   <td style="padding: 10px; font-weight: 800; color: #0284c7; text-align: right; font-size: 1.1rem; white-space: nowrap;">${App.formatMoney(p.investimento)}</td>
                 </tr>
               </tfoot>
             </table>
+          </div>
+        </div>
+      ` : ''}
+
+      ${p.foto_anexo ? `
+        <div class="prop-preview-section" style="margin-bottom: 18px;">
+          <h3 style="color: #0f172a; font-size: 1rem; margin-bottom: 8px; border-left: 4px solid #0284c7; padding-left: 10px;">
+            📷 Imagem / Arte de Referência
+          </h3>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; text-align: center;">
+            <img src="${p.foto_anexo}" alt="${App.escapeHtml(p.foto_nome || 'Arte de Referência')}"
+                 onclick="PropostasModule.abrirFotoGeralPreview('${p.id}')"
+                 title="Clique para ampliar"
+                 style="max-width: 100%; max-height: 220px; width: auto; height: auto; object-fit: contain; border-radius: 6px; border: 1px solid #cbd5e1; cursor: pointer; display: block; margin: 0 auto;">
+            ${p.foto_nome ? `<div style="font-size: 0.74rem; color: #64748b; margin-top: 6px;">${App.escapeHtml(p.foto_nome)}</div>` : ''}
           </div>
         </div>
       ` : ''}
@@ -1052,6 +1079,19 @@ const PropostasModule = {
     `;
 
     App.openModal('modal-preview-proposta');
+  },
+
+  abrirFotoItemPreview(propostaId, itemIdx) {
+    const p = (StorageService.get('propostas') || []).find(item => item.id === propostaId);
+    const it = p?.itens?.[itemIdx];
+    if (!it || !it.foto_anexo) return;
+    App.openImageLightbox(it.foto_anexo, it.produto_nome || `Item #${itemIdx + 1}`, it.foto_nome || `orcamento-item-${itemIdx + 1}.jpg`);
+  },
+
+  abrirFotoGeralPreview(propostaId) {
+    const p = (StorageService.get('propostas') || []).find(item => item.id === propostaId);
+    if (!p || !p.foto_anexo) return;
+    App.openImageLightbox(p.foto_anexo, p.cliente ? `Orçamento — ${p.cliente}` : 'Arte de Referência', p.foto_nome || 'arte-orcamento.jpg');
   },
 
   deleteProposta(id) {
