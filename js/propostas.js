@@ -166,12 +166,10 @@ const PropostasModule = {
 
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
               <div style="flex: 1; min-width: 0;">
-                <h4 style="font-family: var(--font-display); font-size: 1.1rem; color: var(--text-primary); margin: 6px 0 4px 0;">
-                  ${App.escapeHtml(p.titulo || 'Orçamento Comercial')}
+                <h4 style="font-family: var(--font-display); font-size: 1.18rem; font-weight: 800; color: #ffffff; margin: 6px 0 4px 0; line-height: 1.25;">
+                  👤 ${App.escapeHtml(p.cliente || 'Cliente')}
                 </h4>
-                <div style="font-size: 0.86rem; color: var(--accent); margin-bottom: 8px; font-weight: 600;">
-                  👤 Cliente: ${App.escapeHtml(p.cliente)} ${p.telefone ? `<span style="color: var(--text-muted); font-size: 0.78rem;">(${App.escapeHtml(p.telefone)})</span>` : ''}
-                </div>
+                ${p.telefone ? `<div style="font-size: 0.82rem; color: var(--accent); margin-bottom: 8px; font-weight: 600;">📞 ${App.escapeHtml(p.telefone)}</div>` : '<div style="margin-bottom: 8px;"></div>'}
               </div>
               ${(p.foto_anexo && !hasItemPhotos) ? `
                 <div onclick="event.stopPropagation(); App.openOrderPhoto('propostas', '${p.id}')" title="Clique para ver a foto em tela cheia e baixar"
@@ -314,12 +312,10 @@ const PropostasModule = {
               <span style="font-size: 0.75rem; color: var(--text-muted);">${App.formatDate(p.criada_em)}</span>
             </div>
 
-            <h4 style="font-family: var(--font-display); font-size: 1.05rem; color: var(--text-primary); margin: 6px 0 4px 0;">
-              ${App.escapeHtml(p.titulo || 'Orçamento Comercial')}
+            <h4 style="font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; color: #ffffff; margin: 6px 0 4px 0; line-height: 1.25;">
+              👤 ${App.escapeHtml(p.cliente || 'Cliente')}
             </h4>
-            <div style="font-size: 0.85rem; color: #fca5a5; margin-bottom: 8px; font-weight: 600;">
-              👤 Cliente: ${App.escapeHtml(p.cliente)} ${p.telefone ? `<span style="color: var(--text-muted); font-size: 0.78rem;">(${App.escapeHtml(p.telefone)})</span>` : ''}
-            </div>
+            ${p.telefone ? `<div style="font-size: 0.82rem; color: #fca5a5; margin-bottom: 8px; font-weight: 600;">📞 ${App.escapeHtml(p.telefone)}</div>` : '<div style="margin-bottom: 8px;"></div>'}
 
             <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4; margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px;">
               ${itensHtml}
