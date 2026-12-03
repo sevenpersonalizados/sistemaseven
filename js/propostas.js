@@ -1310,38 +1310,40 @@ const PropostasModule = {
         const cor = it.cor ? ` [Cor: ${it.cor}]` : '';
         const precoUn = it.preco_unitario ? ` (${App.formatMoney(it.preco_unitario)} un)` : '';
         const sub = it.subtotal ? ` = *${App.formatMoney(it.subtotal)}*` : '';
-        let lin = `• *${qtd}x ${nome}*${cor}${precoUn}${sub}`;
+        let lin = `- *${qtd}x ${nome}*${cor}${precoUn}${sub}`;
         if (it.personalizacao && it.personalizacao.trim()) {
-          lin += `\n   _Arte / Personalização: ${it.personalizacao.trim()}_`;
+          const persLimpa = it.personalizacao.trim().replace(/\s*\n+\s*/g, ' - ');
+          lin += `\n   _Arte / Personalização: ${persLimpa}_`;
         }
         if (it.observacao && it.observacao.trim()) {
-          lin += `\n   _Obs: ${it.observacao.trim()}_`;
+          const obsLimpa = it.observacao.trim().replace(/\s*\n+\s*/g, ' - ');
+          lin += `\n   _Obs: ${obsLimpa}_`;
         }
         return lin;
       }).join('\n');
     } else if (p.escopo) {
-      itensTexto = `• ${p.escopo}`;
+      itensTexto = `- ${p.escopo}`;
     }
 
-    // 3. Monta a mensagem completa e elegante para o WhatsApp
-    const saudacao = `Olá, *${p.cliente}*! Tudo bem? 😊\nAqui é da *${nomeEmpresa}*.`;
-    const titulo = `📄 *ORÇAMENTO: ${(p.titulo || 'Produtos Personalizados').toUpperCase()}*`;
+    // 3. Monta a mensagem limpa e profissional para o WhatsApp (sem emojis que geram caracteres inválidos)
+    const saudacao = `Olá, *${p.cliente}*! Tudo bem?\nAqui é da *${nomeEmpresa}*.`;
+    const titulo = `*ORÇAMENTO: ${(p.titulo || 'Produtos Personalizados').toUpperCase()}*`;
 
-    let msg = `${saudacao}\n\nConforme conversamos, segue o detalhamento do seu orçamento comercial:\n\n${titulo}\n\n🛍️ *ITENS ORÇADOS:*\n${itensTexto}\n\n💰 *INVESTIMENTO TOTAL:* *${App.formatMoney(p.investimento || 0)}*`;
+    let msg = `${saudacao}\n\nConforme conversamos, segue o detalhamento do seu orçamento comercial:\n\n${titulo}\n\n*ITENS ORÇADOS:*\n${itensTexto}\n\n*INVESTIMENTO TOTAL:* *${App.formatMoney(p.investimento || 0)}*`;
 
     if (p.prazo) {
-      msg += `\n⏱️ *Prazo de Produção:* ${p.prazo}`;
+      msg += `\n*Prazo de Produção:* ${p.prazo}`;
     }
     if (p.condicoes) {
-      msg += `\n💳 *Condições de Pagamento:* ${p.condicoes}`;
+      msg += `\n*Condições de Pagamento:* ${p.condicoes}`;
     }
     if (config.chavePix) {
-      msg += `\n🔑 *Chave Pix:* ${config.chavePix}`;
+      msg += `\n*Chave Pix:* ${config.chavePix}`;
     }
 
-    msg += `\n\nFicamos à sua disposição para qualquer dúvida ou ajuste na arte. Deseja aprovar este orçamento para iniciarmos a sua produção? ✨`;
+    msg += `\n\nFicamos à sua disposição para qualquer dúvida ou ajuste na arte. Deseja aprovar este orçamento para iniciarmos a sua produção?`;
 
-    const url = `https://wa.me/${foneLimpo}?text=${encodeURIComponent(msg)}`;
+    const url = `https://api.whatsapp.com/send?phone=${foneLimpo}&text=${encodeURIComponent(msg)}`;
     window.open(url, '_blank');
     App.toast(`Abrindo WhatsApp para enviar orçamento para ${p.cliente}...`, 'success');
   }

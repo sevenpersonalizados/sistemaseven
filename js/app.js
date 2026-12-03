@@ -400,8 +400,8 @@ const App = {
                   const itensStr = (e.itens || []).map(i => `${i.quantidade}x ${i.produto_nome}`).join(', ') || 'Pedido Personalizado';
                   const pagtoClass = EncomendasModule.getPagtoClass(e.pagamento_status);
                   const foneLimpo = (e.telefone || '').replace(/\D/g, '');
-                  const zapMsg = encodeURIComponent(`Olá ${e.cliente_nome}! Sua encomenda na Seven Personalizados está pronta! 🎉 Total: ${this.formatMoney(valorTotal)}. Saldo restante: ${this.formatMoney(restante)}.`);
-                  const zapLink = foneLimpo ? `https://wa.me/55${foneLimpo}?text=${zapMsg}` : null;
+                  const zapMsg = encodeURIComponent(`Olá ${e.cliente_nome}! Sua encomenda na Seven Personalizados está pronta! Total: ${this.formatMoney(valorTotal)}. Saldo restante: ${this.formatMoney(restante)}.`);
+                  const zapLink = foneLimpo ? `https://api.whatsapp.com/send?phone=55${foneLimpo}&text=${zapMsg}` : null;
 
                   return `
                     <tr class="dash-row-clickable" onclick="EncomendasModule.openEditModal('${e.id}')" title="Clique para abrir detalhes da encomenda ${StorageService.formatOrderNumber(e)}">
