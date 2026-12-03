@@ -3,7 +3,7 @@
  * Suporte a modo standalone no iPhone (iOS), cache e Notificações Push
  */
 
-const CACHE_NAME = 'seven-cache-v107';
+const CACHE_NAME = 'seven-cache-v108';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -57,7 +57,7 @@ self.addEventListener('activate', (event) => {
 // Responde com rede primeiro, e fallback para cache
 self.addEventListener('fetch', (event) => {
   // Ignora requisições de API ou CDN externo para garantir tempo real
-  if (event.request.url.includes('supabase.co') || event.request.url.includes('cdn.jsdelivr.net')) {
+  if (event.request.url.includes('supabase.co') || event.request.url.includes('cdn.jsdelivr.net') || event.request.url.includes('cdnjs.cloudflare.com')) {
     return;
   }
 

@@ -1100,7 +1100,7 @@ const PropostasModule = {
       actionsContainer.innerHTML = `
         <button class="btn prop-act-btn" onclick="PropostasModule.enviarWhatsApp('${p.id}')" style="background: #25d366; border-color: #25d366; color: #ffffff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 2px 8px rgba(37, 211, 102, 0.25);">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" style="flex-shrink: 0;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          <span>WhatsApp</span>
+          <span>Enviar PDF (Whats)</span>
         </button>
         <button class="btn btn-primary prop-act-btn" onclick="PropostasModule.aprovarProposta('${p.id}')" style="background: #10b981; border-color: #10b981; font-weight: 600;">
           ✅ Aprovar p/ Fila
@@ -1110,10 +1110,16 @@ const PropostasModule = {
       `;
     }
 
+    viewContainer.innerHTML = this.buildPropostaDocumentHtml(p, config);
+
+    App.openModal('modal-preview-proposta');
+  },
+
+  buildPropostaDocumentHtml(p, config) {
     const itensList = p.itens && p.itens.length > 0 ? p.itens : [];
     const temFotoItem = itensList.some(it => !!it.foto_anexo);
 
-    viewContainer.innerHTML = `
+    return `
       <div class="prop-preview-header" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); color: #0f172a; border: 1px solid #bae6fd; border-bottom: 3px solid #0284c7; border-radius: 10px; padding: 20px 24px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
         <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
           <img src="logomarca.png" alt="${App.escapeHtml(config.nomeEmpresa || 'Seven Personalizados')}" style="height: 46px; width: auto; display: block; flex-shrink: 0;">
@@ -1240,8 +1246,68 @@ const PropostasModule = {
         Seven Personalizados — Excelência, Precisão e Arte em Cada Detalhe.
       </div>
     `;
+  },
 
-    App.openModal('modal-preview-proposta');
+  async gerarPdfPropostaFile(p) {
+    if (typeof html2pdf === 'undefined') return null;
+
+    const config = StorageService.getConfig();
+    const clienteSlug = (p.cliente || 'Cliente')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'Cliente';
+    const fileName = `Orcamento-Seven-${clienteSlug}.pdf`;
+
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'fixed';
+    wrapper.style.left = '-99999px';
+    wrapper.style.top = '0';
+    wrapper.style.width = '760px';
+    wrapper.style.background = '#ffffff';
+    wrapper.style.color = '#0f172a';
+    wrapper.style.padding = '16px 20px';
+    wrapper.style.boxSizing = 'border-box';
+    wrapper.style.fontFamily = "'Inter', Arial, sans-serif";
+    wrapper.innerHTML = this.buildPropostaDocumentHtml(p, config);
+
+    // Garante tabela sem rolagem horizontal no PDF
+    wrapper.querySelectorAll('.prop-preview-table-wrap').forEach(el => {
+      el.style.overflow = 'visible';
+    });
+    wrapper.querySelectorAll('table').forEach(el => {
+      el.style.minWidth = '0';
+      el.style.width = '100%';
+    });
+
+    document.body.appendChild(wrapper);
+
+    try {
+      // Aguarda todas as imagens (logomarca e fotos dos itens) carregarem
+      const imgs = Array.from(wrapper.querySelectorAll('img'));
+      await Promise.all(imgs.map(img => {
+        if (img.complete) return Promise.resolve();
+        return new Promise(res => {
+          img.onload = res;
+          img.onerror = res;
+        });
+      }));
+
+      const opt = {
+        margin: [6, 6, 6, 6],
+        filename: fileName,
+        image: { type: 'jpeg', quality: 0.95 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css'] }
+      };
+
+      const blob = await html2pdf().set(opt).from(wrapper).outputPdf('blob');
+      const file = new File([blob], fileName, { type: 'application/pdf' });
+      return { file, blob, fileName };
+    } finally {
+      if (wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
+    }
   },
 
   abrirFotoItemPreview(propostaId, itemIdx) {
@@ -1273,7 +1339,7 @@ const PropostasModule = {
     window.print();
   },
 
-  enviarWhatsApp(id) {
+  async enviarWhatsApp(id) {
     const p = StorageService.get('propostas').find(item => item.id === id);
     if (!p) {
       App.toast('Orçamento não localizado.', 'error');
@@ -1283,12 +1349,52 @@ const PropostasModule = {
     const config = StorageService.getConfig();
     const nomeEmpresa = config.nomeEmpresa || 'Seven Personalizados';
 
-    // 1. Obtém telefone do cliente
+    // Mensagem curta para acompanhar o PDF (sem textão)
+    const msgCurta = `Olá, *${p.cliente}*! Tudo bem?\nAqui é da *${nomeEmpresa}*.\n\nSegue em anexo o PDF do seu orçamento comercial.\nQualquer dúvida ou ajuste na arte, estamos à disposição!`;
+
+    App.toast('Gerando PDF do orçamento...', 'info');
+
+    let pdfResult = null;
+    try {
+      pdfResult = await this.gerarPdfPropostaFile(p);
+    } catch (err) {
+      console.error('Erro ao gerar PDF do orçamento:', err);
+    }
+
+    // 1. No celular (iPhone / Android): compartilha o arquivo PDF diretamente via menu nativo (anexa direto no WhatsApp!)
+    if (pdfResult && navigator.canShare && navigator.canShare({ files: [pdfResult.file] })) {
+      try {
+        await navigator.share({
+          files: [pdfResult.file],
+          title: `Orçamento - ${p.cliente}`,
+          text: msgCurta
+        });
+        App.toast('PDF do orçamento pronto para envio no WhatsApp!', 'success');
+        return;
+      } catch (shareErr) {
+        if (shareErr && shareErr.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    // 2. No computador (ou navegador sem compartilhamento de arquivo): baixa o PDF automaticamente e abre o WhatsApp do cliente com a mensagem curta
+    if (pdfResult) {
+      const urlBlob = URL.createObjectURL(pdfResult.blob);
+      const a = document.createElement('a');
+      a.href = urlBlob;
+      a.download = pdfResult.fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(urlBlob), 4000);
+    }
+
     let tel = (p.telefone || '').trim();
     if (!tel) {
       tel = prompt(`Informe o WhatsApp de ${p.cliente} com DDD (apenas números):`, '');
       if (!tel || !tel.trim()) {
-        App.toast('Envio cancelado: número de WhatsApp não informado.', 'info');
+        App.toast('PDF baixado! Informe o telefone para abrir o WhatsApp direto.', 'info');
         return;
       }
       p.telefone = tel.trim();
@@ -1301,50 +1407,13 @@ const PropostasModule = {
       foneLimpo = '55' + foneLimpo;
     }
 
-    // 2. Detalha os itens orçados
-    let itensTexto = '';
-    if (p.itens && p.itens.length > 0) {
-      itensTexto = p.itens.map(it => {
-        const qtd = it.quantidade || 1;
-        const nome = it.produto_nome || 'Item Personalizado';
-        const cor = it.cor ? ` [Cor: ${it.cor}]` : '';
-        const precoUn = it.preco_unitario ? ` (${App.formatMoney(it.preco_unitario)} un)` : '';
-        const sub = it.subtotal ? ` = *${App.formatMoney(it.subtotal)}*` : '';
-        let lin = `- *${qtd}x ${nome}*${cor}${precoUn}${sub}`;
-        if (it.personalizacao && it.personalizacao.trim()) {
-          const persLimpa = it.personalizacao.trim().replace(/\s*\n+\s*/g, ' - ');
-          lin += `\n   _Arte / Personalização: ${persLimpa}_`;
-        }
-        if (it.observacao && it.observacao.trim()) {
-          const obsLimpa = it.observacao.trim().replace(/\s*\n+\s*/g, ' - ');
-          lin += `\n   _Obs: ${obsLimpa}_`;
-        }
-        return lin;
-      }).join('\n');
-    } else if (p.escopo) {
-      itensTexto = `- ${p.escopo}`;
-    }
-
-    // 3. Monta a mensagem limpa e profissional para o WhatsApp (sem emojis que geram caracteres inválidos)
-    const saudacao = `Olá, *${p.cliente}*! Tudo bem?\nAqui é da *${nomeEmpresa}*.`;
-    const titulo = `*ORÇAMENTO: ${(p.titulo || 'Produtos Personalizados').toUpperCase()}*`;
-
-    let msg = `${saudacao}\n\nConforme conversamos, segue o detalhamento do seu orçamento comercial:\n\n${titulo}\n\n*ITENS ORÇADOS:*\n${itensTexto}\n\n*INVESTIMENTO TOTAL:* *${App.formatMoney(p.investimento || 0)}*`;
-
-    if (p.prazo) {
-      msg += `\n*Prazo de Produção:* ${p.prazo}`;
-    }
-    if (p.condicoes) {
-      msg += `\n*Condições de Pagamento:* ${p.condicoes}`;
-    }
-    if (config.chavePix) {
-      msg += `\n*Chave Pix:* ${config.chavePix}`;
-    }
-
-    msg += `\n\nFicamos à sua disposição para qualquer dúvida ou ajuste na arte. Deseja aprovar este orçamento para iniciarmos a sua produção?`;
-
-    const url = `https://api.whatsapp.com/send?phone=${foneLimpo}&text=${encodeURIComponent(msg)}`;
+    const url = `https://api.whatsapp.com/send?phone=${foneLimpo}&text=${encodeURIComponent(msgCurta)}`;
     window.open(url, '_blank');
-    App.toast(`Abrindo WhatsApp para enviar orçamento para ${p.cliente}...`, 'success');
+    App.toast(
+      pdfResult
+        ? `PDF "${pdfResult.fileName}" baixado! Basta arrastar ou anexar na conversa aberta do WhatsApp.`
+        : `Abrindo WhatsApp para ${p.cliente}...`,
+      'success'
+    );
   }
 };
