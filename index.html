@@ -48,7 +48,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Estilos Customizados -->
-  <link rel="stylesheet" href="css/styles.css?v=105">
+  <link rel="stylesheet" href="css/styles.css?v=106">
 </head>
 
 <body>
@@ -195,6 +195,17 @@
             <line x1="7" y1="7" x2="7.01" y2="7" />
           </svg>
           <span>Tabela de Preço</span>
+        </button>
+      </li>
+      <li class="nav-item">
+        <button type="button" data-view="nao-aprovados" id="nav-btn-nao-aprovados">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="15" y1="9" x2="9" y2="15" />
+            <line x1="9" y1="9" x2="15" y2="15" />
+          </svg>
+          <span>Não Aprovados</span>
+          <span class="badge-counter" id="nav-badge-nao-aprovados">0</span>
         </button>
       </li>
       <li class="nav-item">
@@ -1027,6 +1038,51 @@
           </div>
 
           <div id="propostas-cards-container"
+            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px;"></div>
+        </section>
+
+        <!-- 6B. VIEW ORÇAMENTOS NÃO APROVADOS (ARQUIVO DE REGISTRO) -->
+        <section class="view-section" id="view-nao-aprovados">
+          <div class="themed-panel" style="margin-bottom: 20px; border-color: rgba(239, 68, 68, 0.35);">
+            <div class="themed-header" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.14) 0%, rgba(15, 23, 42, 0.9) 100%);">
+              <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+                <span class="themed-icon-box" style="background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.45);">🗂️</span>
+                <div>
+                  <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <h3 class="themed-title">Orçamentos Não Aprovados</h3>
+                    <span
+                      style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.5);">
+                      ARQUIVO DE REGISTRO
+                    </span>
+                  </div>
+                  <div class="themed-subtitle">
+                    Histórico de orçamentos recusados ou não fechados, arquivados para consulta futura ou reabertura.
+                  </div>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span class="themed-chip">
+                  ❌ <strong id="propostas-nao-aprov-qtd" style="color: #f87171;">0</strong> arquivados
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-bar"
+            style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+            <div
+              style="font-size: 0.88rem; color: var(--text-secondary); display: flex; align-items: center; gap: 8px;">
+              <span>🗂️ Orçamentos arquivados como Não Aprovados:</span>
+              <strong id="propostas-nao-aprov-total-badge" style="color: #f87171; font-size: 0.95rem;">0</strong>
+            </div>
+            <div style="flex: 1; min-width: 220px; max-width: 380px;">
+              <input type="text" id="prop-nao-aprov-busca" class="form-control"
+                style="padding: 7px 12px; font-size: 0.82rem;" placeholder="🔍 Buscar por cliente, título ou telefone..."
+                oninput="PropostasModule.renderNaoAprovados()">
+            </div>
+          </div>
+
+          <div id="propostas-nao-aprovadas-container"
             style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px;"></div>
         </section>
 
@@ -3244,20 +3300,20 @@
   <!-- CONTAINER DE TOASTS -->
   <div class="toast-container" id="toast-container"></div>
 
-  <!-- SCRIPTS DO SISTEMA (com cache-busting v105) -->
-  <script src="js/notifications.js?v=105"></script>
-  <script src="js/storage.js?v=105"></script>
-  <script src="js/auth.js?v=105"></script>
-  <script src="js/crm.js?v=105"></script>
-  <script src="js/encomendas.js?v=105"></script>
-  <script src="js/estoque.js?v=105"></script>
-  <script src="js/financeiro.js?v=105"></script>
-  <script src="js/propostas.js?v=105"></script>
-  <script src="js/calculadora.js?v=105"></script>
-  <script src="js/calculadora-laser.js?v=105"></script>
-  <script src="js/calendario.js?v=105"></script>
-  <script src="js/configuracoes.js?v=105"></script>
-  <script src="js/app.js?v=105"></script>
+  <!-- SCRIPTS DO SISTEMA (com cache-busting v106) -->
+  <script src="js/notifications.js?v=106"></script>
+  <script src="js/storage.js?v=106"></script>
+  <script src="js/auth.js?v=106"></script>
+  <script src="js/crm.js?v=106"></script>
+  <script src="js/encomendas.js?v=106"></script>
+  <script src="js/estoque.js?v=106"></script>
+  <script src="js/financeiro.js?v=106"></script>
+  <script src="js/propostas.js?v=106"></script>
+  <script src="js/calculadora.js?v=106"></script>
+  <script src="js/calculadora-laser.js?v=106"></script>
+  <script src="js/calendario.js?v=106"></script>
+  <script src="js/configuracoes.js?v=106"></script>
+  <script src="js/app.js?v=106"></script>
 </body>
 
 </html>

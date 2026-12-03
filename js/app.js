@@ -103,6 +103,7 @@ const App = {
       estoque: { title: 'Estoque', sub: 'Matéria-prima, filamentos 3D e outros materiais' },
       financeiro: { title: 'Gestão Financeira', sub: 'Entradas, despesas operacionais e balanço' },
       'tabela-preco': { title: 'Tabela de Preço', sub: 'Histórico de Impressões & Produção 3D com edição de preço de venda' },
+      'nao-aprovados': { title: 'Orçamentos Não Aprovados', sub: 'Arquivo de registro de orçamentos recusados ou não fechados' },
       calculadora: { title: 'Calculadora de Filamentos', sub: 'Custos de produção 3D: filamento, energia elétrica e desgaste operacional' },
       'calculadora-laser': { title: 'Calculadora Laser', sub: 'Corte & Gravação: R$ 30,00/h de máquina, chapas de MDF por cores e acrílicos' },
       configuracoes: { title: 'Configurações do Estúdio', sub: 'Dados da empresa, dados bancários e integrações' }
@@ -129,6 +130,10 @@ const App = {
       if (typeof CalculadoraModule !== 'undefined') {
         CalculadoraModule.renderHistorico(document.getElementById('calc-historico-busca')?.value || '');
       }
+    } else if (viewName === 'nao-aprovados') {
+      if (typeof PropostasModule !== 'undefined' && PropostasModule.renderNaoAprovados) {
+        PropostasModule.renderNaoAprovados();
+      }
     } else if (viewName === 'calculadora') {
       if (typeof CalculadoraModule !== 'undefined') {
         CalculadoraModule.renderFilamentoSelect();
@@ -154,8 +159,13 @@ const App = {
     const est = StorageService.get('estoque') || [];
     const propostas = StorageService.get('propostas') || [];
 
-    // Orçamentos em aberto (exatamente os mesmos exibidos na página de Orçamentos)
-    const propostasAbertas = propostas.filter(p => !p.status || !p.status.toLowerCase().includes('aprovad'));
+    // Orçamentos em aberto e Não Aprovados
+    const isNaoAprov = (p) => {
+      const st = (p?.status || '').toLowerCase();
+      return st.includes('não aprovad') || st.includes('nao aprovad') || st.includes('recusad');
+    };
+    const propostasNaoAprovadas = propostas.filter(isNaoAprov);
+    const propostasAbertas = propostas.filter(p => !isNaoAprov(p) && (!p.status || !p.status.toLowerCase().includes('aprovad')));
 
     // Encomendas Finalizadas (exatamente as mesmas exibidas na página de Finalizados)
     const encFinalizadas = enc.filter(e => {
@@ -182,6 +192,8 @@ const App = {
     // Atualiza badges do menu lateral e da barra inferior mobile
     const bProp = document.getElementById('nav-badge-propostas');
     if (bProp) bProp.textContent = propostasAbertas.length;
+    const bNaoAprov = document.getElementById('nav-badge-nao-aprovados');
+    if (bNaoAprov) bNaoAprov.textContent = propostasNaoAprovadas.length;
     const bbProp = document.getElementById('bottom-badge-propostas');
     if (bbProp) {
       bbProp.textContent = propostasAbertas.length;

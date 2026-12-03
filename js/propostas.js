@@ -25,11 +25,19 @@ const PropostasModule = {
     });
   },
 
+  isNaoAprovado(p) {
+    const st = (p?.status || '').toLowerCase();
+    return st.includes('não aprovad') || st.includes('nao aprovad') || st.includes('recusad');
+  },
+
   renderList() {
     const propostas = StorageService.get('propostas') || [];
 
-    // Considera apenas orçamentos em aberto (não aprovados)
-    const pendentes = propostas.filter(p => !p.status || !p.status.toLowerCase().includes('aprovad'));
+    // Considera apenas orçamentos em aberto (exclui aprovados e não aprovados)
+    const pendentes = propostas.filter(p => !this.isNaoAprovado(p) && (!p.status || !p.status.toLowerCase().includes('aprovad')));
+
+    // Atualiza também a página de Orçamentos Não Aprovados
+    this.renderNaoAprovados();
 
     // Atualiza contadores
     const pendQtdEl = document.getElementById('propostas-pendentes-qtd');
@@ -203,6 +211,9 @@ const PropostasModule = {
               <button class="btn btn-primary" onclick="PropostasModule.aprovarProposta('${p.id}')" title="Aprovar orçamento e mover para a Fila de Espera" style="padding: 6px 12px; font-size: 0.78rem; background: #10b981; border-color: #10b981; font-weight: 600;">
                 ✅ Aprovar
               </button>
+              <button class="btn btn-secondary" onclick="PropostasModule.marcarNaoAprovado('${p.id}')" title="Marcar como Não Aprovado e arquivar para registro" style="padding: 6px 10px; font-size: 0.78rem; border-color: rgba(239, 68, 68, 0.5); color: #f87171; background: rgba(239, 68, 68, 0.1); font-weight: 600;">
+                ❌ Não Aprovado
+              </button>
               <button class="btn btn-secondary btn-icon" onclick="PropostasModule.openEditModal('${p.id}')" style="padding: 6px 8px; font-size: 0.78rem;" title="Editar orçamento">
                 ✏️
               </button>
@@ -217,6 +228,158 @@ const PropostasModule = {
         </div>
       `;
     }).join('');
+  },
+
+  renderNaoAprovados() {
+    const propostas = StorageService.get('propostas') || [];
+    const naoAprovados = propostas.filter(p => this.isNaoAprovado(p));
+
+    const qtdEl = document.getElementById('propostas-nao-aprov-qtd');
+    if (qtdEl) qtdEl.textContent = naoAprovados.length;
+    const totalBadge = document.getElementById('propostas-nao-aprov-total-badge');
+    if (totalBadge) totalBadge.textContent = naoAprovados.length;
+
+    const container = document.getElementById('propostas-nao-aprovadas-container');
+    if (!container) return;
+
+    if (naoAprovados.length === 0) {
+      container.innerHTML = `
+        <div style="grid-column: 1/-1; text-align: center; padding: 48px 20px; color: var(--text-muted);">
+          <div style="font-size: 2.2rem; margin-bottom: 12px;">🗂️</div>
+          <h4 style="color: var(--text-primary); margin-bottom: 6px;">Nenhum orçamento não aprovado</h4>
+          <p style="font-size: 0.88rem; max-width: 480px; margin: 0 auto;">
+            Quando você clicar em <strong>❌ Não Aprovado</strong> em um orçamento, ele será arquivado aqui para registro e consulta futura.
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    const termoBusca = (document.getElementById('prop-nao-aprov-busca')?.value || '').toLowerCase().trim();
+    let filtradas = [...naoAprovados];
+    if (termoBusca) {
+      filtradas = filtradas.filter(p =>
+        (p.cliente || '').toLowerCase().includes(termoBusca) ||
+        (p.titulo || '').toLowerCase().includes(termoBusca) ||
+        (p.telefone || '').includes(termoBusca)
+      );
+    }
+
+    if (filtradas.length === 0) {
+      container.innerHTML = `
+        <div style="grid-column: 1/-1; text-align: center; padding: 40px 20px; color: var(--text-muted);">
+          <div style="font-size: 1.8rem; margin-bottom: 8px;">🔍</div>
+          <div style="font-size: 0.95rem;">Nenhum orçamento arquivado localizado para esta busca.</div>
+        </div>
+      `;
+      return;
+    }
+
+    filtradas.sort((a, b) => ((b.criada_em || '') > (a.criada_em || '') ? 1 : -1));
+
+    container.innerHTML = filtradas.map(p => {
+      const itensList = (p.itens && p.itens.length > 0) ? p.itens : [];
+      const itensHtml = itensList.length > 0
+        ? itensList.map((i, idx) => {
+            const corStr = i.cor ? ` <span style="color: #38bdf8;">[${App.escapeHtml(i.cor)}]</span>` : '';
+            return `
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 7px; padding: 7px 10px;">
+                <div style="flex: 1; min-width: 0;">
+                  <div>• <strong>${i.quantidade || 1}x</strong> ${App.escapeHtml(i.produto_nome || 'Item')}${corStr}</div>
+                  ${i.personalizacao && i.personalizacao.trim() ? `<div style="font-size: 0.75rem; color: #cbd5e1; margin-top: 2px; white-space: pre-line;">${App.escapeHtml(i.personalizacao.trim())}</div>` : ''}
+                </div>
+                ${i.foto_anexo ? `
+                  <img src="${i.foto_anexo}" alt="Item ${idx + 1}" onclick="App.openOrderItemPhoto('propostas', '${p.id}', ${idx})" title="Clique para ampliar"
+                       style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.4); cursor: pointer; flex-shrink: 0;">
+                ` : ''}
+              </div>
+            `;
+          }).join('')
+        : `<div style="color: var(--text-muted);">${App.escapeHtml(p.escopo || 'Itens personalizados')}</div>`;
+
+      return `
+        <div class="panel-box" style="margin-bottom: 0; display: flex; flex-direction: column; justify-content: space-between; border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.03);">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 8px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span class="status-badge" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.5);">
+                  ❌ Não Aprovado
+                </span>
+                ${p.categoria ? `
+                  <span class="badge-cor-tag" style="background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px;">
+                    🏷️ ${App.escapeHtml(p.categoria)}
+                  </span>
+                ` : ''}
+              </div>
+              <span style="font-size: 0.75rem; color: var(--text-muted);">${App.formatDate(p.criada_em)}</span>
+            </div>
+
+            <h4 style="font-family: var(--font-display); font-size: 1.05rem; color: var(--text-primary); margin: 6px 0 4px 0;">
+              ${App.escapeHtml(p.titulo || 'Orçamento Comercial')}
+            </h4>
+            <div style="font-size: 0.85rem; color: #fca5a5; margin-bottom: 8px; font-weight: 600;">
+              👤 Cliente: ${App.escapeHtml(p.cliente)} ${p.telefone ? `<span style="color: var(--text-muted); font-size: 0.78rem;">(${App.escapeHtml(p.telefone)})</span>` : ''}
+            </div>
+
+            <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4; margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px;">
+              ${itensHtml}
+            </div>
+          </div>
+
+          <div style="border-top: 1px solid var(--border); padding-top: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <div style="font-size: 0.68rem; color: var(--text-muted);">Valor Orçado</div>
+              <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-secondary);">${App.formatMoney(p.investimento)}</div>
+            </div>
+
+            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              <button class="btn btn-secondary" onclick="PropostasModule.reabrirProposta('${p.id}')" title="Reabrir e retornar para Orçamentos em aberto" style="padding: 6px 10px; font-size: 0.76rem; border-color: rgba(168, 85, 247, 0.5); color: #c084fc; background: rgba(168, 85, 247, 0.12); font-weight: 600;">
+                ↩️ Reabrir
+              </button>
+              <button class="btn btn-secondary" onclick="PropostasModule.visualizarProposta('${p.id}')" style="padding: 6px 10px; font-size: 0.76rem;" title="Visualizar orçamento formatado / PDF">
+                📄 Ver
+              </button>
+              <button class="btn btn-secondary btn-icon" onclick="PropostasModule.deleteProposta('${p.id}')" title="Excluir definitivamente" style="color: #f87171;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  },
+
+  marcarNaoAprovado(id) {
+    const p = (StorageService.get('propostas') || []).find(item => item.id === id);
+    if (!p) return;
+
+    if (!confirm(`Marcar o orçamento de "${p.cliente || 'Cliente'}" como Não Aprovado?\n\nEle será arquivado na página "Não Aprovados" para registro e eventual filamento reservado será devolvido ao estoque.`)) {
+      return;
+    }
+
+    if (p.itens && typeof EncomendasModule !== 'undefined' && EncomendasModule.estornarFilamentosItens) {
+      EncomendasModule.estornarFilamentosItens(p.itens);
+    }
+
+    StorageService.update('propostas', id, {
+      status: 'Não Aprovado',
+      itens: p.itens || []
+    });
+
+    App.toast('Orçamento arquivado em "Não Aprovados" para registro. 🗂️', 'info');
+    this.renderList();
+  },
+
+  reabrirProposta(id) {
+    const p = (StorageService.get('propostas') || []).find(item => item.id === id);
+    if (!p) return;
+
+    StorageService.update('propostas', id, {
+      status: 'Aguardando Aprovação'
+    });
+
+    App.toast(`Orçamento de "${p.cliente || 'Cliente'}" reaberto e movido para Orçamentos! ↩️`, 'success');
+    this.renderList();
   },
 
   openNewModal() {
@@ -965,7 +1128,7 @@ const PropostasModule = {
           <div><strong style="color: #0284c7;">WhatsApp:</strong> ${App.escapeHtml(config.telefone || '')}</div>
           <div><strong style="color: #0284c7;">E-mail:</strong> ${App.escapeHtml(config.email || '')}</div>
           <div><strong style="color: #0284c7;">Emissão:</strong> ${App.formatDate(p.criada_em)}</div>
-          <div><strong style="color: #b45309;">Status:</strong> Aguardando Aprovação</div>
+          <div><strong style="color: ${this.isNaoAprovado(p) ? '#dc2626' : '#b45309'};">Status:</strong> ${this.isNaoAprovado(p) ? 'Não Aprovado' : 'Aguardando Aprovação'}</div>
         </div>
       </div>
 

@@ -2430,8 +2430,9 @@ select option:checked {
     gap: 10px !important;
   }
 
-  /* Garante que grids de cards (Orçamentos, Encomendas, Configurações, Financeiro) nunca estourem a tela */
+  /* Garante que grids de cards (Orçamentos, Não Aprovados, Encomendas, Configurações, Financeiro) nunca estourem a tela */
   #propostas-cards-container,
+  #propostas-nao-aprovadas-container,
   .enc-cards-grid,
   .cfg-groups-grid {
     grid-template-columns: 1fr !important;
