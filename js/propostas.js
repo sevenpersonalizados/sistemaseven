@@ -1248,8 +1248,27 @@ const PropostasModule = {
     `;
   },
 
+  async ensureHtml2PdfLoaded() {
+    if (typeof html2pdf !== 'undefined') return true;
+    return new Promise((resolve) => {
+      const existing = document.querySelector('script[src*="html2pdf"]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(typeof html2pdf !== 'undefined'));
+        existing.addEventListener('error', () => resolve(false));
+        setTimeout(() => resolve(typeof html2pdf !== 'undefined'), 4000);
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+      s.onload = () => resolve(typeof html2pdf !== 'undefined');
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+  },
+
   async gerarPdfPropostaFile(p) {
-    if (typeof html2pdf === 'undefined') return null;
+    const okLib = await this.ensureHtml2PdfLoaded();
+    if (!okLib || typeof html2pdf === 'undefined') return null;
 
     const config = StorageService.getConfig();
     const clienteSlug = (p.cliente || 'Cliente')
@@ -1259,19 +1278,46 @@ const PropostasModule = {
       .replace(/^-|-$/g, '') || 'Cliente';
     const fileName = `Orcamento-Seven-${clienteSlug}.pdf`;
 
+    // Renderiza dentro da viewport (visível para o html2canvas não gerar PDF em branco)
+    const stage = document.createElement('div');
+    stage.style.position = 'fixed';
+    stage.style.inset = '0';
+    stage.style.zIndex = '999999';
+    stage.style.background = 'rgba(7, 9, 14, 0.88)';
+    stage.style.overflow = 'auto';
+    stage.style.display = 'flex';
+    stage.style.flexDirection = 'column';
+    stage.style.alignItems = 'center';
+    stage.style.padding = '16px';
+
+    const statusPill = document.createElement('div');
+    statusPill.textContent = '⏳ Gerando PDF do orçamento...';
+    statusPill.style.cssText = 'background: #0284c7; color: #ffffff; font-weight: 700; font-size: 0.85rem; padding: 8px 16px; border-radius: 999px; margin-bottom: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.4);';
+    stage.appendChild(statusPill);
+
     const wrapper = document.createElement('div');
-    wrapper.style.position = 'fixed';
-    wrapper.style.left = '-99999px';
-    wrapper.style.top = '0';
     wrapper.style.width = '760px';
+    wrapper.style.maxWidth = '760px';
     wrapper.style.background = '#ffffff';
     wrapper.style.color = '#0f172a';
-    wrapper.style.padding = '16px 20px';
+    wrapper.style.padding = '18px 22px';
     wrapper.style.boxSizing = 'border-box';
     wrapper.style.fontFamily = "'Inter', Arial, sans-serif";
+    wrapper.style.borderRadius = '8px';
     wrapper.innerHTML = this.buildPropostaDocumentHtml(p, config);
 
-    // Garante tabela sem rolagem horizontal no PDF
+    // Garante layout desktop limpo e sem rolagem horizontal no PDF
+    wrapper.querySelectorAll('.prop-preview-header').forEach(el => {
+      el.style.flexDirection = 'row';
+      el.style.alignItems = 'center';
+      el.style.justifyContent = 'space-between';
+    });
+    wrapper.querySelectorAll('.prop-preview-contact').forEach(el => {
+      el.style.textAlign = 'right';
+      el.style.width = 'auto';
+      el.style.borderTop = 'none';
+      el.style.paddingTop = '0';
+    });
     wrapper.querySelectorAll('.prop-preview-table-wrap').forEach(el => {
       el.style.overflow = 'visible';
     });
@@ -1280,24 +1326,36 @@ const PropostasModule = {
       el.style.width = '100%';
     });
 
-    document.body.appendChild(wrapper);
+    stage.appendChild(wrapper);
+    document.body.appendChild(stage);
 
     try {
-      // Aguarda todas as imagens (logomarca e fotos dos itens) carregarem
+      // Aguarda todas as imagens (logomarca e fotos dos itens) carregarem completamente
       const imgs = Array.from(wrapper.querySelectorAll('img'));
       await Promise.all(imgs.map(img => {
-        if (img.complete) return Promise.resolve();
+        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
         return new Promise(res => {
           img.onload = res;
           img.onerror = res;
+          setTimeout(res, 2500);
         });
       }));
+      await new Promise(res => requestAnimationFrame(() => setTimeout(res, 80)));
 
       const opt = {
         margin: [6, 6, 6, 6],
         filename: fileName,
-        image: { type: 'jpeg', quality: 0.95 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#ffffff',
+          width: 760,
+          windowWidth: 794,
+          scrollX: 0,
+          scrollY: 0
+        },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak: { mode: ['avoid-all', 'css'] }
       };
@@ -1306,7 +1364,7 @@ const PropostasModule = {
       const file = new File([blob], fileName, { type: 'application/pdf' });
       return { file, blob, fileName };
     } finally {
-      if (wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
+      if (stage.parentNode) stage.parentNode.removeChild(stage);
     }
   },
 

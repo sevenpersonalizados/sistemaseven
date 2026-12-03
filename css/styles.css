@@ -2707,3 +2707,38 @@ select option:checked {
   box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);
 }
 
+/* Garante que @media print SEMPRE prevaleça sobre @media (max-width: 992px) ao imprimir no celular */
+@media print {
+  #modal-preview-proposta,
+  #modal-preview-proposta.active {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  #modal-preview-proposta .modal-container {
+    display: block !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  #modal-preview-proposta .modal-body,
+  #proposta-preview-content {
+    display: block !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+}
+
