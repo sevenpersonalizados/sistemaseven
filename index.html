@@ -51,7 +51,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Estilos Customizados -->
-  <link rel="stylesheet" href="css/styles.css?v=111">
+  <link rel="stylesheet" href="css/styles.css?v=112">
 </head>
 
 <body>
@@ -161,6 +161,17 @@
           </svg>
           <span>Estoque</span>
           <span class="badge-counter" id="nav-badge-estoque">0</span>
+        </button>
+      </li>
+      <li class="nav-item">
+        <button type="button" data-view="compras" id="nav-btn-compras">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="9" cy="21" r="1" />
+            <circle cx="20" cy="21" r="1" />
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+          </svg>
+          <span>Itens para Comprar</span>
+          <span class="badge-counter" id="nav-badge-compras">0</span>
         </button>
       </li>
       <li class="nav-item">
@@ -1087,6 +1098,93 @@
 
           <div id="propostas-nao-aprovadas-container"
             style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px;"></div>
+        </section>
+
+        <!-- 6C. VIEW ITENS PARA COMPRAR (AVULSOS + PROJETOS COM SUB-ITENS AGRUPADOS) -->
+        <section class="view-section" id="view-compras">
+          <div class="themed-panel theme-blue" style="margin-bottom: 20px;">
+            <div class="themed-header">
+              <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+                <span class="themed-icon-box">🛒</span>
+                <div>
+                  <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <h3 class="themed-title">Itens para Comprar</h3>
+                    <span
+                      style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.5);">
+                      LISTA DE COMPRAS & PROJETOS
+                    </span>
+                  </div>
+                  <div class="themed-subtitle">
+                    Organize materiais avulsos e projetos com vários sub-itens agrupados no mesmo lugar.
+                  </div>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span class="themed-chip">
+                  ⏳ <strong id="compras-chip-pendentes" style="color: #fbbf24;">0</strong> pendentes
+                </span>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="ComprasModule.limparComprados()" title="Remover itens já concluídos">
+                  🧹 Limpar Comprados
+                </button>
+                <button type="button" class="btn btn-primary" onclick="ComprasModule.openNewModal()">
+                  <span>+</span> Novo Item / Projeto
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPIs Rápidos de Compras -->
+          <div class="kpis-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px;">
+            <div class="kpi-card" style="border-left: 4px solid #f59e0b;">
+              <div class="kpi-info">
+                <div class="kpi-label">Itens Pendentes</div>
+                <div class="kpi-value" id="compras-kpi-pendentes" style="color: #fbbf24;">0</div>
+                <div class="kpi-sub">Aguardando compra</div>
+              </div>
+              <div class="kpi-icon-box amber">⏳</div>
+            </div>
+            <div class="kpi-card" style="border-left: 4px solid #10b981;">
+              <div class="kpi-info">
+                <div class="kpi-label">Já Comprados</div>
+                <div class="kpi-value" id="compras-kpi-comprados" style="color: #34d399;">0</div>
+                <div class="kpi-sub">Concluídos no checklist</div>
+              </div>
+              <div class="kpi-icon-box green">✅</div>
+            </div>
+            <div class="kpi-card" style="border-left: 4px solid #38bdf8;">
+              <div class="kpi-info">
+                <div class="kpi-label">Valor Estimado Pendente</div>
+                <div class="kpi-value" id="compras-kpi-valor" style="color: #38bdf8;">R$ 0,00</div>
+                <div class="kpi-sub">Soma dos itens ainda não comprados</div>
+              </div>
+              <div class="kpi-icon-box blue">💰</div>
+            </div>
+          </div>
+
+          <!-- Barra de Filtros & Busca -->
+          <div class="filter-bar"
+            style="margin-bottom: 18px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button type="button" class="fin-filter-tab-btn compras-filter-btn active" data-status="todos" onclick="ComprasModule.setFiltroStatus('todos')">
+                📋 Todos
+              </button>
+              <button type="button" class="fin-filter-tab-btn compras-filter-btn" data-status="pendentes" onclick="ComprasModule.setFiltroStatus('pendentes')">
+                ⏳ Pendentes
+              </button>
+              <button type="button" class="fin-filter-tab-btn compras-filter-btn" data-status="comprados" onclick="ComprasModule.setFiltroStatus('comprados')">
+                ✅ Comprados
+              </button>
+            </div>
+            <div style="flex: 1; min-width: 220px; max-width: 380px;">
+              <input type="text" id="compras-busca-input" class="form-control"
+                style="padding: 7px 12px; font-size: 0.82rem;" placeholder="🔍 Buscar item, projeto, sub-item ou loja..."
+                oninput="ComprasModule.render()">
+            </div>
+          </div>
+
+          <!-- Grid de Cards (Itens Avulsos & Projetos com Sub-itens Agrupados) -->
+          <div id="compras-cards-container"
+            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 18px;"></div>
         </section>
 
         <!-- 7. VIEW CONFIGURAÇÕES -->
@@ -3300,23 +3398,122 @@
     </div>
   </div>
 
+  <!-- MODAL: NOVO / EDITAR ITEM PARA COMPRAR (COM SUB-ITENS AGRUPADOS) -->
+  <div class="modal-overlay" id="modal-item-compra">
+    <div class="modal-container" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3 id="compra-modal-title" style="color: #ffffff; display: flex; align-items: center; gap: 8px;">
+          <span>🛒</span> Novo Item / Projeto para Comprar
+        </h3>
+        <button class="btn-icon"
+          style="background: transparent; border: none; color: var(--text-muted); cursor: pointer;"
+          onclick="App.closeModal('modal-item-compra')">✕</button>
+      </div>
+      <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+        <input type="hidden" id="compra-form-id">
+
+        <div class="form-group">
+          <label>Nome do Item ou do Projeto / Situação *</label>
+          <input type="text" id="compra-form-titulo" class="form-control"
+            placeholder="Ex: Filamento PLA Preto ou Montagem de Expositor para Feira...">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Local da Compra (opcional)</label>
+            <select id="compra-form-local" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label>Prioridade</label>
+            <select id="compra-form-prioridade" class="form-control">
+              <option value="Normal" selected>Normal</option>
+              <option value="Alta">⚡ Alta</option>
+              <option value="Urgente">🔥 Urgente</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Campos de Item Simples (ocultos automaticamente quando houver sub-itens agrupados) -->
+        <div id="compra-simple-fields-row" class="form-row" style="grid-template-columns: 1fr 1fr 1fr;">
+          <div class="form-group">
+            <label>Quantidade</label>
+            <input type="number" step="0.1" min="0.1" id="compra-form-qtd" class="form-control" value="1">
+          </div>
+          <div class="form-group">
+            <label>Unidade</label>
+            <select id="compra-form-unidade" class="form-control">
+              <option value="un">un</option>
+              <option value="rolo">rolo</option>
+              <option value="kg">kg</option>
+              <option value="g">g</option>
+              <option value="m">m</option>
+              <option value="cx">cx</option>
+              <option value="kit">kit</option>
+              <option value="pct">pct</option>
+              <option value="fl">fl</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Valor Unit. Estimado (R$)</label>
+            <input type="number" step="0.01" min="0" id="compra-form-valor" class="form-control" placeholder="0,00">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Observações / Link / Referência (opcional)</label>
+          <input type="text" id="compra-form-obs" class="form-control"
+            placeholder="Ex: Link do anúncio, medidas, cor específica, fornecedor...">
+        </div>
+
+        <!-- Seção de Sub-itens Agrupados -->
+        <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+            <div>
+              <strong style="color: #38bdf8; font-size: 0.9rem;">📦 Sub-itens / Materiais Agrupados</strong>
+              <div style="font-size: 0.74rem; color: var(--text-muted);">
+                Precisa comprar vários materiais para esta mesma montagem? Agrupe todos aqui!
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="ComprasModule.addSubItemRow()"
+              style="font-size: 0.78rem; padding: 6px 12px;">
+              + Adicionar Sub-item
+            </button>
+          </div>
+
+          <div id="compra-subitens-container"></div>
+
+          <div id="compra-subitens-total-box"
+            style="display: none; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 8px; margin-top: 8px;">
+            <span style="font-size: 0.84rem; color: var(--text-secondary);">Total estimado dos sub-itens:</span>
+            <strong id="compra-subitens-total-badge" style="font-size: 1.05rem; color: #38bdf8;">R$ 0,00</strong>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="App.closeModal('modal-item-compra')">Cancelar</button>
+        <button type="button" class="btn btn-primary" onclick="ComprasModule.save()">💾 Salvar na Lista</button>
+      </div>
+    </div>
+  </div>
+
   <!-- CONTAINER DE TOASTS -->
   <div class="toast-container" id="toast-container"></div>
 
-  <!-- SCRIPTS DO SISTEMA (com cache-busting v111) -->
-  <script src="js/notifications.js?v=111"></script>
-  <script src="js/storage.js?v=111"></script>
-  <script src="js/auth.js?v=111"></script>
-  <script src="js/crm.js?v=111"></script>
-  <script src="js/encomendas.js?v=111"></script>
-  <script src="js/estoque.js?v=111"></script>
-  <script src="js/financeiro.js?v=111"></script>
-  <script src="js/propostas.js?v=111"></script>
-  <script src="js/calculadora.js?v=111"></script>
-  <script src="js/calculadora-laser.js?v=111"></script>
-  <script src="js/calendario.js?v=111"></script>
-  <script src="js/configuracoes.js?v=111"></script>
-  <script src="js/app.js?v=111"></script>
+  <!-- SCRIPTS DO SISTEMA (com cache-busting v112) -->
+  <script src="js/notifications.js?v=112"></script>
+  <script src="js/storage.js?v=112"></script>
+  <script src="js/auth.js?v=112"></script>
+  <script src="js/crm.js?v=112"></script>
+  <script src="js/encomendas.js?v=112"></script>
+  <script src="js/estoque.js?v=112"></script>
+  <script src="js/compras.js?v=112"></script>
+  <script src="js/financeiro.js?v=112"></script>
+  <script src="js/propostas.js?v=112"></script>
+  <script src="js/calculadora.js?v=112"></script>
+  <script src="js/calculadora-laser.js?v=112"></script>
+  <script src="js/calendario.js?v=112"></script>
+  <script src="js/configuracoes.js?v=112"></script>
+  <script src="js/app.js?v=112"></script>
 </body>
 
 </html>

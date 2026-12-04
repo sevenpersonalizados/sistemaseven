@@ -22,6 +22,9 @@ const App = {
     EstoqueModule.init();
     FinanceiroModule.init();
     PropostasModule.init();
+    if (typeof ComprasModule !== 'undefined') {
+      ComprasModule.init();
+    }
     if (typeof CalculadoraModule !== 'undefined') {
       CalculadoraModule.init();
     }
@@ -101,6 +104,7 @@ const App = {
       encomendas: { title: 'Encomendas & Produção', sub: 'Controle de prazos, etapas e personalizações' },
       finalizados: { title: 'Histórico de Finalizados', sub: 'Encomendas entregues, canceladas e concluídas' },
       estoque: { title: 'Estoque', sub: 'Matéria-prima, filamentos 3D e outros materiais' },
+      compras: { title: 'Itens para Comprar', sub: 'Lista de materiais avulsos e projetos com sub-itens agrupados' },
       financeiro: { title: 'Gestão Financeira', sub: 'Entradas, despesas operacionais e balanço' },
       'tabela-preco': { title: 'Tabela de Preço', sub: 'Histórico de Impressões & Produção 3D com edição de preço de venda' },
       'nao-aprovados': { title: 'Orçamentos Não Aprovados', sub: 'Arquivo de registro de orçamentos recusados ou não fechados' },
@@ -121,6 +125,10 @@ const App = {
       EncomendasModule.renderFinalizados();
     } else if (viewName === 'encomendas') {
       EncomendasModule.render();
+    } else if (viewName === 'compras') {
+      if (typeof ComprasModule !== 'undefined') {
+        ComprasModule.render();
+      }
     } else if (viewName === 'financeiro') {
       if (typeof FinanceiroModule !== 'undefined') {
         FinanceiroModule.limparFiltros();
@@ -218,6 +226,22 @@ const App = {
       bEst.title = totalCriticos > 0
         ? `${totalEstoque} itens cadastrados (${totalCriticos} em nível crítico)`
         : `${totalEstoque} itens cadastrados no estoque`;
+    }
+
+    const itensComprar = StorageService.get('itens_comprar') || [];
+    let comprasPendentes = 0;
+    itensComprar.forEach(it => {
+      const subs = Array.isArray(it.sub_itens) ? it.sub_itens : [];
+      if (subs.length > 0) {
+        comprasPendentes += subs.filter(s => !s.comprado).length;
+      } else if (!it.comprado) {
+        comprasPendentes++;
+      }
+    });
+    const bComp = document.getElementById('nav-badge-compras');
+    if (bComp) {
+      bComp.textContent = comprasPendentes;
+      bComp.className = comprasPendentes > 0 ? 'badge-counter highlight' : 'badge-counter';
     }
   },
 

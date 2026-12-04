@@ -3,7 +3,7 @@
  * Suporte a modo standalone no iPhone (iOS), cache e Notificações Push
  */
 
-const CACHE_NAME = 'seven-cache-v111';
+const CACHE_NAME = 'seven-cache-v112';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const ASSETS_TO_CACHE = [
   './js/crm.js',
   './js/encomendas.js',
   './js/estoque.js',
+  './js/compras.js',
   './js/financeiro.js',
   './js/propostas.js',
   './js/calculadora.js',

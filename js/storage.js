@@ -21,6 +21,7 @@ const STORAGE_KEYS = {
   CALC_LASER_HISTORICO: 'seven_calc_laser_historico_v1',
   FINANCEIRO_LANCAMENTOS: 'seven_financeiro_lancamentos_v1',
   FINANCEIRO_AUDITORIA: 'seven_financeiro_auditoria_v1',
+  ITENS_COMPRAR: 'seven_itens_comprar_v1',
   CONFIG: 'seven_config_v1',
   SUPABASE_SETTINGS: 'seven_supabase_config_v1'
 };
@@ -72,6 +73,7 @@ const INITIAL_DATA = {
   despesas: [],
   financeiro_lancamentos: [],
   financeiro_auditoria: [],
+  itens_comprar: [],
   propostas: [],
   filamentos: [],
   calc_3d_config: {
@@ -391,7 +393,7 @@ const StorageService = {
     if (!isSilent) {
       this.updateSyncBadge('syncing', 'Sincronizando nuvem...');
     }
-    const tables = ['crm_cards', 'encomendas', 'estoque', 'despesas', 'propostas', 'filamentos', 'calc_3d_historico', 'calc_laser_historico', 'financeiro_lancamentos', 'financeiro_auditoria'];
+    const tables = ['crm_cards', 'encomendas', 'estoque', 'despesas', 'propostas', 'filamentos', 'calc_3d_historico', 'calc_laser_historico', 'financeiro_lancamentos', 'financeiro_auditoria', 'itens_comprar'];
 
     try {
       await Promise.all(tables.map(async (table) => {
