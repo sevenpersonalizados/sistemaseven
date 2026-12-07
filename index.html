@@ -51,7 +51,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Estilos Customizados -->
-  <link rel="stylesheet" href="css/styles.css?v=113">
+  <link rel="stylesheet" href="css/styles.css?v=114">
 </head>
 
 <body>
@@ -487,6 +487,51 @@
 
         <!-- VIEW FINALIZADOS (HISTÓRICO DE PEDIDOS ENTREGUES E QUITADOS) -->
         <section class="view-section" id="view-finalizados">
+          <!-- GRUPO SEPARADO ACIMA: FINALIZADOS PENDENTES DE PAGAMENTO -->
+          <div class="themed-panel" id="finalizados-pendentes-panel" style="display: none; margin-bottom: 22px; border-color: rgba(245, 158, 11, 0.5);">
+            <div class="themed-header" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(15, 23, 42, 0.92) 100%);">
+              <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+                <span class="themed-icon-box" style="background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.5);">⏳</span>
+                <div>
+                  <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <h3 class="themed-title" style="color: #fde68a;">Pendentes de Pagamento</h3>
+                    <span
+                      style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: rgba(245, 158, 11, 0.22); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.55);">
+                      AGUARDANDO QUITAÇÃO
+                    </span>
+                  </div>
+                  <div class="themed-subtitle">
+                    Encomendas já entregues ao cliente com pagamento Pendente ou Parcial
+                  </div>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span class="themed-chip">
+                  ⏳ <strong id="finalizados-pendentes-qtd" style="color: #fbbf24;">0</strong> pendentes
+                </span>
+                <span class="themed-chip-highlight" style="border: 1px solid rgba(245, 158, 11, 0.5); color: #fbbf24;">
+                  💰 Falta Receber: <strong id="finalizados-pendentes-valor" style="color: #ffffff; margin-left: 4px;">R$ 0,00</strong>
+                </span>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="modern-table">
+                <thead>
+                  <tr>
+                    <th>Pedido</th>
+                    <th>Cliente</th>
+                    <th>Itens & Personalização</th>
+                    <th>Status Produção</th>
+                    <th>Pagamento</th>
+                    <th>Data Entrega</th>
+                    <th style="text-align: right;">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="finalizados-pendentes-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
           <div class="themed-panel theme-green">
             <div class="themed-header">
               <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
@@ -3392,21 +3437,21 @@
   <!-- CONTAINER DE TOASTS -->
   <div class="toast-container" id="toast-container"></div>
 
-  <!-- SCRIPTS DO SISTEMA (com cache-busting v113) -->
-  <script src="js/notifications.js?v=113"></script>
-  <script src="js/storage.js?v=113"></script>
-  <script src="js/auth.js?v=113"></script>
-  <script src="js/crm.js?v=113"></script>
-  <script src="js/encomendas.js?v=113"></script>
-  <script src="js/estoque.js?v=113"></script>
-  <script src="js/compras.js?v=113"></script>
-  <script src="js/financeiro.js?v=113"></script>
-  <script src="js/propostas.js?v=113"></script>
-  <script src="js/calculadora.js?v=113"></script>
-  <script src="js/calculadora-laser.js?v=113"></script>
-  <script src="js/calendario.js?v=113"></script>
-  <script src="js/configuracoes.js?v=113"></script>
-  <script src="js/app.js?v=113"></script>
+  <!-- SCRIPTS DO SISTEMA (com cache-busting v114) -->
+  <script src="js/notifications.js?v=114"></script>
+  <script src="js/storage.js?v=114"></script>
+  <script src="js/auth.js?v=114"></script>
+  <script src="js/crm.js?v=114"></script>
+  <script src="js/encomendas.js?v=114"></script>
+  <script src="js/estoque.js?v=114"></script>
+  <script src="js/compras.js?v=114"></script>
+  <script src="js/financeiro.js?v=114"></script>
+  <script src="js/propostas.js?v=114"></script>
+  <script src="js/calculadora.js?v=114"></script>
+  <script src="js/calculadora-laser.js?v=114"></script>
+  <script src="js/calendario.js?v=114"></script>
+  <script src="js/configuracoes.js?v=114"></script>
+  <script src="js/app.js?v=114"></script>
 </body>
 
 </html>

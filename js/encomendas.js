@@ -1633,6 +1633,91 @@ const EncomendasModule = {
     App.renderDashboard();
   },
 
+  renderFinalizadoRowHtml(enc, isPendentePagto = false) {
+    const totalItens = (enc.itens || []).reduce((acc, it) => acc + (Number(it.quantidade) || 0), 0);
+    const nomesProdutos = (enc.itens || []).map(i => {
+      const corStr = i.cor ? ` [${i.cor}]` : '';
+      const obsStr = i.observacao ? ` (Obs: ${i.observacao})` : '';
+      return `${i.quantidade}x ${i.produto_nome || 'Item'}${corStr}${obsStr}`;
+    }).join(', ');
+
+    const coresList = [...new Set((enc.itens || []).filter(i => i.cor).map(i => i.cor))];
+    const hasItemObs = (enc.itens || []).some(i => i.observacao && i.observacao.trim());
+    const numPedido = StorageService.formatOrderNumber(enc);
+    const valorTotal = Number(enc.valor_total) || 0;
+    const valorPago = Number(enc.valor_pago) || 0;
+    const faltaPagar = Math.max(0, valorTotal - valorPago);
+
+    return `
+      <tr class="dash-row-clickable" data-enc-id="${enc.id}" onclick="EncomendasModule.openEditModal('${enc.id}')" title="Clique para abrir detalhes da encomenda ${numPedido}">
+        <td>
+          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap;">
+            <strong>${numPedido}</strong>
+            ${this.getCategoriaBadge(enc.categoria)}
+          </div>
+          <div style="font-size: 0.76rem; color: var(--text-muted);">${App.formatDate(enc.data_pedido)}</div>
+        </td>
+        <td>
+          <div style="font-weight: 600; color: var(--text-primary);">${App.escapeHtml(enc.cliente_nome)}</div>
+          <div style="font-size: 0.8rem; color: var(--text-muted);">${App.escapeHtml(enc.telefone || 'Sem fone')}</div>
+        </td>
+        <td>
+          <div style="font-size: 0.85rem; max-width: 290px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${App.escapeHtml(nomesProdutos)}">
+            ${App.escapeHtml(nomesProdutos || 'Item personalizado')}
+          </div>
+          <div style="font-size: 0.74rem; display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap;">
+            <span style="color: var(--accent);">Total: ${totalItens} peças</span>
+            ${coresList.length > 0 ? `
+              <span class="badge-cor-tag" title="Cores: ${coresList.join(', ')}">
+                🎨 ${App.escapeHtml(coresList.join(', '))}
+              </span>
+            ` : ''}
+            ${hasItemObs ? `
+              <span class="badge-cor-tag" style="background: rgba(168, 85, 247, 0.14); color: #c084fc; border-color: rgba(168, 85, 247, 0.4);" title="Há observações nos produtos">
+                📌 Obs no Item
+              </span>
+            ` : ''}
+            ${(enc.itens || []).some(i => i.qtd_deduzida_estoque > 0) ? `
+              <span class="badge-cor-tag" style="background: rgba(16, 185, 129, 0.14); color: #34d399; border-color: rgba(16, 185, 129, 0.4);" title="Insumos deduzidos do estoque em tempo real">
+                📦 Estoque Baixado
+              </span>
+            ` : ''}
+            ${enc.observacoes ? `
+              <span class="badge-cor-tag" style="background: rgba(245, 158, 11, 0.12); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);" title="Observações Gerais: ${App.escapeHtml(enc.observacoes)}">
+                📝 Obs Geral
+              </span>
+            ` : ''}
+          </div>
+        </td>
+        <td onclick="event.stopPropagation()">
+          ${this.renderStatusSelect(enc.id, enc.status)}
+        </td>
+        <td onclick="event.stopPropagation()">
+          <div><strong>${App.formatMoney(valorTotal)}</strong></div>
+          ${isPendentePagto ? `<div style="font-size: 0.72rem; color: #fbbf24; font-weight: 700; margin-top: 2px;">Falta: ${App.formatMoney(faltaPagar)}</div>` : ''}
+          <div style="margin-top: 4px;">${this.renderPagtoSelect(enc.id, enc.pagamento_status)}</div>
+        </td>
+        <td>
+          <div style="font-weight: 500; color: var(--text-secondary);">
+            📅 ${App.formatDate(enc.data_entrega_prevista || enc.data_pedido)}
+          </div>
+        </td>
+        <td style="text-align: right; white-space: nowrap;" onclick="event.stopPropagation()">
+          <div style="display: inline-flex; align-items: center; gap: 6px;">
+            ${isPendentePagto ? `
+              <button type="button" class="btn btn-primary btn-sm" onclick="EncomendasModule.quitarPagamento('${enc.id}')" title="Marcar pagamento como Pago" style="background: #10b981; border-color: #10b981; font-size: 0.74rem; padding: 5px 9px; font-weight: 700;">
+                ✓ Quitar
+              </button>
+            ` : ''}
+            <button class="btn btn-secondary btn-icon" onclick="EncomendasModule.openEditModal('${enc.id}')" title="Ver detalhes / reabrir">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  },
+
   renderFinalizados() {
     const encomendas = StorageService.get('encomendas');
     const finalizadas = encomendas.filter(e => {
@@ -1642,7 +1727,30 @@ const EncomendasModule = {
       return e.status === 'Pronto' && e.pagamento_status === 'Pago';
     }).sort((a, b) => ((b.data_entrega_prevista || b.data_pedido || '') > (a.data_entrega_prevista || a.data_pedido || '') ? 1 : -1));
 
-    const totalFaturado = finalizadas.reduce((acc, e) => {
+    // Separa os finalizados pendentes de pagamento (Entregues com Pendente ou Parcial) no bloco superior
+    const pendentesPagto = finalizadas.filter(e => e.status !== 'Cancelada' && e.pagamento_status !== 'Pago');
+    const quitadasOuCanceladas = finalizadas.filter(e => e.status === 'Cancelada' || e.pagamento_status === 'Pago');
+
+    // Atualiza painel superior de Pendentes de Pagamento
+    const panelPend = document.getElementById('finalizados-pendentes-panel');
+    const tbodyPend = document.getElementById('finalizados-pendentes-table-body');
+    const qtdPendEl = document.getElementById('finalizados-pendentes-qtd');
+    const valPendEl = document.getElementById('finalizados-pendentes-valor');
+
+    if (panelPend && tbodyPend) {
+      if (pendentesPagto.length > 0) {
+        panelPend.style.display = 'block';
+        const totalFalta = pendentesPagto.reduce((acc, e) => acc + Math.max(0, (Number(e.valor_total) || 0) - (Number(e.valor_pago) || 0)), 0);
+        if (qtdPendEl) qtdPendEl.textContent = pendentesPagto.length;
+        if (valPendEl) valPendEl.textContent = App.formatMoney(totalFalta);
+        tbodyPend.innerHTML = pendentesPagto.map(enc => this.renderFinalizadoRowHtml(enc, true)).join('');
+      } else {
+        panelPend.style.display = 'none';
+        tbodyPend.innerHTML = '';
+      }
+    }
+
+    const totalFaturado = quitadasOuCanceladas.reduce((acc, e) => {
       if (e.status === 'Cancelada') return acc;
       return acc + (Number(e.valor_pago) || Number(e.valor_total) || 0);
     }, 0);
@@ -1650,90 +1758,17 @@ const EncomendasModule = {
     if (totalEl) totalEl.textContent = App.formatMoney(totalFaturado);
 
     const totalQtdEl = document.getElementById('finalizados-total-qtd');
-    if (totalQtdEl) totalQtdEl.textContent = finalizadas.length;
+    if (totalQtdEl) totalQtdEl.textContent = quitadasOuCanceladas.length;
 
     const tbody = document.getElementById('finalizados-table-body');
     if (!tbody) return;
 
-    if (finalizadas.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 36px; color: var(--text-muted);"><div style="font-size: 1.5rem; margin-bottom: 8px;">✅</div>Nenhuma encomenda finalizada ainda. Quando uma encomenda for marcada como Entregue, Cancelada ou estiver Pronta e Quitada, ela aparecerá automaticamente aqui no histórico.</td></tr>`;
+    if (quitadasOuCanceladas.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 36px; color: var(--text-muted);"><div style="font-size: 1.5rem; margin-bottom: 8px;">✅</div>${pendentesPagto.length > 0 ? 'Nenhuma encomenda quitada ainda — os pedidos entregues aguardando pagamento estão no bloco acima.' : 'Nenhuma encomenda finalizada ainda. Quando uma encomenda for marcada como Entregue, Cancelada ou estiver Pronta e Quitada, ela aparecerá automaticamente aqui no histórico.'}</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = finalizadas.map(enc => {
-      const totalItens = (enc.itens || []).reduce((acc, it) => acc + (Number(it.quantidade) || 0), 0);
-      const nomesProdutos = (enc.itens || []).map(i => {
-        const corStr = i.cor ? ` [${i.cor}]` : '';
-        const obsStr = i.observacao ? ` (Obs: ${i.observacao})` : '';
-        return `${i.quantidade}x ${i.produto_nome || 'Item'}${corStr}${obsStr}`;
-      }).join(', ');
-
-      const coresList = [...new Set((enc.itens || []).filter(i => i.cor).map(i => i.cor))];
-      const hasItemObs = (enc.itens || []).some(i => i.observacao && i.observacao.trim());
-
-      const numPedido = StorageService.formatOrderNumber(enc);
-
-      return `
-        <tr class="dash-row-clickable" data-enc-id="${enc.id}" onclick="EncomendasModule.openEditModal('${enc.id}')" title="Clique para abrir detalhes da encomenda ${numPedido}">
-          <td>
-            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap;">
-              <strong>${numPedido}</strong>
-              ${this.getCategoriaBadge(enc.categoria)}
-            </div>
-            <div style="font-size: 0.76rem; color: var(--text-muted);">${App.formatDate(enc.data_pedido)}</div>
-          </td>
-          <td>
-            <div style="font-weight: 600; color: var(--text-primary);">${App.escapeHtml(enc.cliente_nome)}</div>
-            <div style="font-size: 0.8rem; color: var(--text-muted);">${App.escapeHtml(enc.telefone || 'Sem fone')}</div>
-          </td>
-          <td>
-            <div style="font-size: 0.85rem; max-width: 290px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${App.escapeHtml(nomesProdutos)}">
-              ${App.escapeHtml(nomesProdutos || 'Item personalizado')}
-            </div>
-            <div style="font-size: 0.74rem; display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap;">
-              <span style="color: var(--accent);">Total: ${totalItens} peças</span>
-              ${coresList.length > 0 ? `
-                <span class="badge-cor-tag" title="Cores: ${coresList.join(', ')}">
-                  🎨 ${App.escapeHtml(coresList.join(', '))}
-                </span>
-              ` : ''}
-              ${hasItemObs ? `
-                <span class="badge-cor-tag" style="background: rgba(168, 85, 247, 0.14); color: #c084fc; border-color: rgba(168, 85, 247, 0.4);" title="Há observações nos produtos">
-                  📌 Obs no Item
-                </span>
-              ` : ''}
-              ${(enc.itens || []).some(i => i.qtd_deduzida_estoque > 0) ? `
-                <span class="badge-cor-tag" style="background: rgba(16, 185, 129, 0.14); color: #34d399; border-color: rgba(16, 185, 129, 0.4);" title="Insumos deduzidos do estoque em tempo real">
-                  📦 Estoque Baixado
-                </span>
-              ` : ''}
-              ${enc.observacoes ? `
-                <span class="badge-cor-tag" style="background: rgba(245, 158, 11, 0.12); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);" title="Observações Gerais: ${App.escapeHtml(enc.observacoes)}">
-                  📝 Obs Geral
-                </span>
-              ` : ''}
-            </div>
-          </td>
-          <td onclick="event.stopPropagation()">
-            ${this.renderStatusSelect(enc.id, enc.status)}
-          </td>
-          <td onclick="event.stopPropagation()">
-            <div><strong>${App.formatMoney(enc.valor_total)}</strong></div>
-            <div style="margin-top: 4px;">${this.renderPagtoSelect(enc.id, enc.pagamento_status)}</div>
-          </td>
-          <td>
-            <div style="font-weight: 500; color: var(--text-secondary);">
-              📅 ${App.formatDate(enc.data_entrega_prevista || enc.data_pedido)}
-            </div>
-          </td>
-          <td style="text-align: right;" onclick="event.stopPropagation()">
-            <button class="btn btn-secondary btn-icon" onclick="EncomendasModule.openEditModal('${enc.id}')" title="Ver detalhes / reabrir">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-            </button>
-          </td>
-        </tr>
-      `;
-    }).join('');
+    tbody.innerHTML = quitadasOuCanceladas.map(enc => this.renderFinalizadoRowHtml(enc, false)).join('');
   },
 
 
