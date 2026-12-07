@@ -25,10 +25,9 @@ const EncomendasModule = {
     const filtroPagto = document.getElementById('filtro-enc-pagto')?.value || '';
     const termoBusca = (document.getElementById('filtro-enc-busca')?.value || '').toLowerCase().trim();
 
-    // Atualiza contadores do cabeçalho de Encomendas (ativas em aberto)
+    // Atualiza contadores do cabeçalho de Encomendas (ativas em aberto: Fila, Em produção e Pronto)
     const encAtivasAll = encomendas.filter(e => {
       if (e.status === 'Entregue' || e.status === 'Cancelada') return false;
-      if (e.status === 'Pronto' && e.pagamento_status === 'Pago') return false;
       return true;
     });
     const headerQtdEl = document.getElementById('enc-header-qtd');
@@ -158,11 +157,7 @@ const EncomendasModule = {
     const htmlGrupos = statusGrupos.map(grupo => {
       let ordensGrupo = encomendas.filter(e => {
         if (grupo.key === 'Finalizadas') {
-          return e.status === 'Entregue' || e.status === 'Cancelada' || (e.status === 'Pronto' && e.pagamento_status === 'Pago');
-        }
-        if (!filtroStatus && grupo.key === 'Pronto') {
-          const isFin = e.status === 'Entregue' || e.status === 'Cancelada' || (e.status === 'Pronto' && e.pagamento_status === 'Pago');
-          if (isFin) return false;
+          return e.status === 'Entregue' || e.status === 'Cancelada';
         }
         return e.status === grupo.key;
       });
@@ -574,7 +569,7 @@ const EncomendasModule = {
 
     StorageService.update('encomendas', id, { status: newStatus });
 
-    if (newStatus === 'Entregue' || newStatus === 'Cancelada' || (newStatus === 'Pronto' && enc.pagamento_status === 'Pago')) {
+    if (newStatus === 'Entregue' || newStatus === 'Cancelada') {
       App.toast(`Status alterado para "${newStatus}"! Encomenda movida para Finalizados. 🎉`, 'success');
     } else {
       App.toast(`Status da encomenda ${StorageService.formatOrderNumber(enc)} alterado para "${newStatus}".`, 'info');
@@ -600,7 +595,7 @@ const EncomendasModule = {
 
     StorageService.update('encomendas', id, updateData);
 
-    if (enc.status === 'Entregue' || enc.status === 'Cancelada' || (enc.status === 'Pronto' && newPagto === 'Pago')) {
+    if (enc.status === 'Entregue' || enc.status === 'Cancelada') {
       App.toast(`Pagamento atualizado! Encomenda no histórico de Finalizados. 🎉`, 'success');
     } else {
       App.toast(`Financeiro da encomenda ${StorageService.formatOrderNumber(enc)} alterado para "${newPagto}".`, 'info');
@@ -1616,7 +1611,12 @@ const EncomendasModule = {
       pagamento_status: 'Pago',
       valor_pago: total
     });
-    App.toast('Pagamento quitado! Encomenda movida para Finalizados. 🎉', 'success');
+    App.toast(
+      (enc.status === 'Entregue' || enc.status === 'Cancelada')
+        ? 'Pagamento quitado com sucesso! 🎉'
+        : 'Pagamento quitado! A encomenda permanece em Encomendas até ser marcada como Entregue.',
+      'success'
+    );
     this.render();
     this.renderFinalizados();
   },
@@ -1721,10 +1721,8 @@ const EncomendasModule = {
   renderFinalizados() {
     const encomendas = StorageService.get('encomendas');
     const finalizadas = encomendas.filter(e => {
-      // Encomendas com status Entregue ou Cancelada vão SEMPRE para Finalizados
-      if (e.status === 'Entregue' || e.status === 'Cancelada') return true;
-      // Encomendas Prontas com pagamento quitado também vão para Finalizados
-      return e.status === 'Pronto' && e.pagamento_status === 'Pago';
+      // Somente encomendas Entregues ou Canceladas vão para Finalizados (Pronto permanece em Prontos para Retirada até ser Entregue)
+      return e.status === 'Entregue' || e.status === 'Cancelada';
     }).sort((a, b) => ((b.data_entrega_prevista || b.data_pedido || '') > (a.data_entrega_prevista || a.data_pedido || '') ? 1 : -1));
 
     // Separa os finalizados pendentes de pagamento (Entregues com Pendente ou Parcial) no bloco superior

@@ -215,11 +215,10 @@ const CalendarModule = {
     const encomendas = StorageService.get('encomendas') || [];
     const enc = encomendas.find(e => e.id === id);
 
-    // Determina se a encomenda está em Finalizados ou em Encomendas ativas
+    // Determina se a encomenda está em Finalizados (somente Entregue ou Cancelada) ou em Encomendas ativas
     const isFinalizada = enc && (
       enc.status === 'Entregue' ||
-      enc.status === 'Cancelada' ||
-      (enc.status === 'Pronto' && enc.pagamento_status === 'Pago')
+      enc.status === 'Cancelada'
     );
 
     if (isFinalizada) {

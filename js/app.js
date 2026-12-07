@@ -175,17 +175,11 @@ const App = {
     const propostasNaoAprovadas = propostas.filter(isNaoAprov);
     const propostasAbertas = propostas.filter(p => !isNaoAprov(p) && (!p.status || !p.status.toLowerCase().includes('aprovad')));
 
-    // Encomendas Finalizadas (exatamente as mesmas exibidas na página de Finalizados)
-    const encFinalizadas = enc.filter(e => {
-      return e.status === 'Entregue' || e.status === 'Cancelada' || (e.status === 'Pronto' && e.pagamento_status === 'Pago');
-    });
+    // Encomendas Finalizadas (somente Entregues ou Canceladas)
+    const encFinalizadas = enc.filter(e => e.status === 'Entregue' || e.status === 'Cancelada');
 
-    // Encomendas Ativas (exatamente as mesmas exibidas na página de Encomendas)
-    const encAbertas = enc.filter(e => {
-      if (e.status === 'Entregue' || e.status === 'Cancelada') return false;
-      const isFin = e.status === 'Pronto' && e.pagamento_status === 'Pago';
-      return !isFin;
-    });
+    // Encomendas Ativas (Fila, Em produção e Pronto — mesmo se já Pago, só sai ao marcar Entregue)
+    const encAbertas = enc.filter(e => e.status !== 'Entregue' && e.status !== 'Cancelada');
 
     // Itens em Estoque e Filamentos abaixo de 300g (com destaque caso haja itens em nível crítico)
     const filamentos = (StorageService.get('filamentos') || []).filter(f => f.ativo !== false);
@@ -251,16 +245,10 @@ const App = {
     const est = StorageService.get('estoque');
     const crm = StorageService.get('crm_cards');
 
-    // 1. Encomendas Finalizadas (Entregues, Canceladas ou Prontas e Quitadas)
-    const encFinalizadas = enc.filter(e => {
-      return e.status === 'Entregue' || e.status === 'Cancelada' || (e.status === 'Pronto' && e.pagamento_status === 'Pago');
-    });
+    // 1. Encomendas Finalizadas (somente Entregues ou Canceladas)
+    const encFinalizadas = enc.filter(e => e.status === 'Entregue' || e.status === 'Cancelada');
 
-    const encAbertas = enc.filter(e => {
-      if (e.status === 'Entregue' || e.status === 'Cancelada') return false;
-      const isFin = e.status === 'Pronto' && e.pagamento_status === 'Pago';
-      return !isFin;
-    });
+    const encAbertas = enc.filter(e => e.status !== 'Entregue' && e.status !== 'Cancelada');
 
     const elEncAbertas = document.getElementById('dash-kpi-enc-abertas');
     if (elEncAbertas) elEncAbertas.textContent = encAbertas.length;
